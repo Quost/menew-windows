@@ -14,7 +14,7 @@ Status: ✅ done · 🟡 partial · ⬜ to port · 🔁 port with a different te
 | Find and launch apps | ✅ | 🟡 | R1 | Start menu shortcuts (all users + current user) and packaged apps through `PackageManager` + `GetAppListEntries` (`AppIndex.cs`); same scores as the Mac (`Search.cs`). No app icons yet. |
 | Recent picks first | ✅ | ⬜ | R1 | |
 | Menew actions in the palette | ✅ | ⬜ | R1 | |
-| Math (`12*7.5`, `20% of 340`) | ✅ | ✅ | R1 | `Calculator.cs`, port of `Calculator.swift` with the Linux vectors; Enter copies the result. |
+| Math (`12*7.5`, `20% of 340`) | ✅ | ✅ | R1 | `Calculator.cs`, port of `Calculator.swift` with the Linux vectors; Enter copies the result and the footer says "Copied: 42" for a moment (`copied_value`, read by screen readers) before the palette hides. |
 | Unit conversions (`5 km to mi`, `72 f to c`) | ✅ | ⬜ | R1 | Port `conversions.rs`. |
 | Currency conversion (`100 usd to brl`, fetched on ↩) | ✅ | ⬜ | R1 | frankfurter.app, only on Enter. |
 | Time zones (`3pm ny to lisbon`) and world clocks | ✅ | ⬜ | R1 | `TimeZoneInfo` (IANA ids work on Windows 10 1903+ with ICU). |
@@ -106,11 +106,11 @@ Status: ✅ done · 🟡 partial · ⬜ to port · 🔁 port with a different te
 
 | Feature | Mac | Windows | R1 | Notes |
 |---|---|---|---|---|
-| Menu bar icon | ✅ | 🟡 | R1 | Notification-area icon: left click opens the palette, right click has Open palette and Quit (`TrayHost.cs`). |
+| Menu bar icon | ✅ | 🟡 | R1 | Notification-area icon (`TrayHost.cs`): left click opens the palette; right click has Open palette (with the shortcut), the update items (Install Menew X and Relaunch, Check for Updates, the automatic-check toggle; installed Release builds only) and Quit. `NOTIFYICON_VERSION_4`, so it works from the keyboard (Win+B, Enter or Space opens the palette, Shift+F10 or the menu key opens the menu at the icon). |
 | Menu bar popover ("Now", "Actions") | ✅ | ⬜ | R1 | A flyout window next to the tray. |
 | Menew window (sidebar) | ✅ | ⬜ | R1 | WinUI `NavigationView` with Mica. |
 | Settings, welcome tour | ✅ | ⬜ | R1 | |
-| 5 languages, follow system or pick | ✅ | 🟡 | R1 | `Strings.cs` in 5 languages, follows the Windows display language; no picker yet. |
+| 5 languages, follow system or pick | ✅ | 🟡 | R1 | `Strings.cs` in 5 languages, follows the Windows display language; no picker yet. The Chinese is Simplified: Traditional Chinese (zh-Hant, zh-TW, zh-HK, zh-MO) falls back to English (`Languages.FromCode`). |
 | Start at login | ✅ | ⬜ | R1 | `HKCU\...\Run` (opt-in, like Linux). |
 | Updates | ✅ | 🟡 | R1 | Velopack (`Updater.cs`): GitHub releases checked 5 min after start and daily (like Linux), background download with deltas, installed on the next start or from the tray ("Install Menew X and Relaunch"), Check for Updates and an automatic-check toggle in the tray. Releases fully automatic (release-please, `release.yml`, winget). Unlike Mac and Linux: no update window with the notes and no Skip This Version yet, and builds are not code-signed yet (Velopack checks the SHA-256 of the packages from the feed; no separate signing key like Sparkle or Linux). Not run on a real install against a real release yet. |
 | Liquid Glass design | ✅ | 🔁 | | Acrylic on the palette, Mica on windows: the Windows 11 materials. |

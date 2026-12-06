@@ -11,6 +11,10 @@ channel):
 - **Every release after that:** `wingetcreate update Pururucos.Menew` opens the PR for the new version from the last
   merged manifest; these templates are no longer used (edit the manifest in winget-pkgs instead).
 
+While a pull request for `Pururucos.Menew` is still open in winget-pkgs (for example the first one, waiting for a
+moderator), the job skips with a notice instead of opening another one; re-run it after that PR is merged. The
+release notes only mention `winget install Pururucos.Menew` once the package is in winget-pkgs.
+
 Needs the `WINGET_TOKEN` secret: a classic personal access token with the `public_repo` scope (wingetcreate forks
 winget-pkgs to that account and opens the PR from it). Without it the job only prints a notice.
 

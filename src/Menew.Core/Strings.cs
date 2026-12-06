@@ -20,6 +20,7 @@ public static class Strings
         // ---- tray (MenuBar / App.swift) ----
         ("tray_tooltip", ["Menew", "Menew", "Menew", "Menew", "Menew"]),
         ("tray_open_palette", ["Open palette", "Abrir paleta", "Palette öffnen", "Abrir paleta", "打开命令面板"]),
+        ("hotkey_label", ["Ctrl+Alt+Space", "Ctrl+Alt+Espaço", "Strg+Alt+Leertaste", "Ctrl+Alt+Espacio", "Ctrl+Alt+空格"]),
         ("tray_quit", ["Quit Menew", "Sair do Menew", "Menew beenden", "Salir de Menew", "退出 Menew"]),
         // ---- updates (Updater.swift; Linux updates.rs) ----
         ("upd_check", ["Check for Updates…", "Procurar atualizações…", "Nach Updates suchen…", "Buscar actualizaciones…", "检查更新…"]),

@@ -22,7 +22,10 @@ internal static unsafe partial class Native
     public const uint MOD_NOREPEAT = 0x4000;
     public const uint VK_SPACE = 0x20;
 
-    public const uint NIM_ADD = 0, NIM_MODIFY = 1, NIM_DELETE = 2;
+    public const uint NIM_ADD = 0, NIM_MODIFY = 1, NIM_DELETE = 2, NIM_SETVERSION = 4;
+    public const uint NOTIFYICON_VERSION_4 = 4;
+    // tray icon callbacks with NOTIFYICON_VERSION_4: a click or Space (NIN_SELECT), Enter (NIN_KEYSELECT)
+    public const uint NIN_SELECT = 0x400, NIN_KEYSELECT = 0x401;
     public const uint NIF_MESSAGE = 0x1, NIF_ICON = 0x2, NIF_TIP = 0x4, NIF_INFO = 0x10, NIF_SHOWTIP = 0x80;
     public const uint NIIF_INFO = 0x1, NIIF_NOSOUND = 0x10;
 
@@ -34,6 +37,8 @@ internal static unsafe partial class Native
     public const int SM_CXSMICON = 49, SM_CYSMICON = 50;
 
     public static readonly nint HWND_MESSAGE = -3;
+
+    public const uint CWMO_DEFAULT = 0;
 
     [StructLayout(LayoutKind.Sequential)]
     public struct WNDCLASSEXW
@@ -148,6 +153,21 @@ internal static unsafe partial class Native
 
     [LibraryImport("user32.dll")]
     public static partial uint GetDpiForWindow(nint hwnd);
+
+    [LibraryImport("ole32.dll")]
+    public static partial int CoWaitForMultipleObjects(uint flags, uint timeoutMs, uint count, nint* handles, out uint index);
+
+    /// <summary>
+    /// Waits for <paramref name="handle"/> on an STA thread while still dispatching COM calls and window messages
+    /// (a plain Wait could deadlock). True when it was signaled before the timeout.
+    /// </summary>
+    public static bool WaitPumping(WaitHandle handle, uint timeoutMs)
+    {
+        var h = handle.SafeWaitHandle.DangerousGetHandle();
+        var hr = CoWaitForMultipleObjects(CWMO_DEFAULT, timeoutMs, 1, &h, out _);
+        GC.KeepAlive(handle);
+        return hr == 0;
+    }
 
     /// <summary>Copy a string into a fixed UTF-16 buffer, cut to fit with the terminating zero.</summary>
     public static void Fill(char* buffer, int capacity, string text)
