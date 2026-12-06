@@ -17,6 +17,8 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
+        // logged on this computer only (Log.cs); the crash itself still happens
+        UnhandledException += (_, e) => Log.Write("crash", e.Exception?.ToString() ?? e.Message);
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
@@ -36,7 +38,7 @@ public partial class App : Application
         if (_tray is not null || _palette is null) return;
         var palette = _palette;
         var icon = Path.Combine(AppContext.BaseDirectory, "Assets", "Menew.ico");
-        _tray = new TrayHost(icon, palette.Toggle, Quit, _updater);
+        _tray = new TrayHost(icon, palette.Toggle, palette.ShowPalette, Quit, _updater);
         if (!_tray.HotkeyRegistered)
         {
             _tray.Notify("Menew", Strings.L("hotkey_taken"));

@@ -21,16 +21,20 @@ internal sealed unsafe class TrayHost : IDisposable
     private readonly nint _hwnd;
     private readonly nint _icon;
     private readonly uint _taskbarCreated;
-    private readonly Action _openPalette;
+    private readonly Action _togglePalette;
+    private readonly Action _showPalette;
     private readonly Action _quit;
     private readonly Updater? _updater;
     private bool _added;
 
     public bool HotkeyRegistered { get; private set; }
 
-    public TrayHost(string iconPath, Action openPalette, Action quit, Updater? updater = null)
+    /// <param name="togglePalette">The hotkey: opens the palette, or closes it when it is open.</param>
+    /// <param name="showPalette">The tray icon (click, Enter or Space on it) and Open palette in its menu.</param>
+    public TrayHost(string iconPath, Action togglePalette, Action showPalette, Action quit, Updater? updater = null)
     {
-        _openPalette = openPalette;
+        _togglePalette = togglePalette;
+        _showPalette = showPalette;
         _quit = quit;
         _updater = updater;
         _current = this;
@@ -61,6 +65,11 @@ internal sealed unsafe class TrayHost : IDisposable
         var data = NewData(Native.NIF_MESSAGE | Native.NIF_ICON | Native.NIF_TIP | Native.NIF_SHOWTIP);
         Native.Fill(data.szTip, 128, Strings.L("tray_tooltip"));
         _added = Native.Shell_NotifyIcon(Native.NIM_ADD, &data);
+        if (!_added) return;
+        // version 4: keyboard selection (NIN_SELECT / NIN_KEYSELECT) and WM_CONTEXTMENU with the icon's position,
+        // so the icon works from the keyboard (Win+B, arrows, Enter / Space / Shift+F10) like with the mouse
+        data.uTimeoutOrVersion = Native.NOTIFYICON_VERSION_4;
+        Native.Shell_NotifyIcon(Native.NIM_SETVERSION, &data);
     }
 
     private Native.NOTIFYICONDATAW NewData(uint flags) => new()
@@ -83,10 +92,11 @@ internal sealed unsafe class TrayHost : IDisposable
         Native.Shell_NotifyIcon(Native.NIM_MODIFY, &data);
     }
 
-    private void ShowMenu()
+    /// <summary>The tray menu at <paramref name="x"/>, <paramref name="y"/> (screen pixels), where the shell anchors it.</summary>
+    private void ShowMenu(int x, int y)
     {
         var menu = Native.CreatePopupMenu();
-        Native.AppendMenu(menu, Native.MF_STRING, MenuOpen, Strings.L("tray_open_palette") + "\tCtrl+Alt+Space");
+        Native.AppendMenu(menu, Native.MF_STRING, MenuOpen, Strings.L("tray_open_palette") + "\t" + Strings.L("hotkey_label"));
         Native.AppendMenu(menu, Native.MF_SEPARATOR, 0, null);
         // updates (Updater.cs): only in an installed Release build
         if (_updater is { Available: true } updater)
@@ -100,13 +110,12 @@ internal sealed unsafe class TrayHost : IDisposable
             Native.AppendMenu(menu, Native.MF_SEPARATOR, 0, null);
         }
         Native.AppendMenu(menu, Native.MF_STRING, MenuQuit, Strings.L("tray_quit"));
-        Native.GetCursorPos(out var pt);
         // the menu closes when clicking elsewhere only if our window is in front (KB135788)
         Native.SetForegroundWindow(_hwnd);
-        var cmd = Native.TrackPopupMenuEx(menu, Native.TPM_RIGHTBUTTON | Native.TPM_RETURNCMD | Native.TPM_BOTTOMALIGN, pt.X, pt.Y, _hwnd, 0);
+        var cmd = Native.TrackPopupMenuEx(menu, Native.TPM_RIGHTBUTTON | Native.TPM_RETURNCMD | Native.TPM_BOTTOMALIGN, x, y, _hwnd, 0);
         Native.PostMessage(_hwnd, Native.WM_NULL, 0, 0);
         Native.DestroyMenu(menu);
-        if (cmd == MenuOpen) _openPalette();
+        if (cmd == MenuOpen) _showPalette();
         else if (cmd == MenuQuit) _quit();
         else if (cmd == MenuCheckUpdates) _ = _updater?.CheckAsync(manual: true);
         else if (cmd == MenuAutoUpdate && _updater is not null) _updater.AutoCheck = !_updater.AutoCheck;
@@ -117,14 +126,16 @@ internal sealed unsafe class TrayHost : IDisposable
     {
         if (msg == Native.WM_HOTKEY && wParam == HotkeyPalette)
         {
-            _openPalette();
+            _togglePalette();
             return 0;
         }
         if (msg == CallbackMessage)
         {
+            // NOTIFYICON_VERSION_4: the event in LOWORD(lParam), the anchor point in wParam (signed x, y). A click
+            // also sends WM_LBUTTONUP / WM_RBUTTONUP first; only the shell's own events are handled, once each.
             var ev = (uint)(lParam & 0xFFFF);
-            if (ev == Native.WM_LBUTTONUP) _openPalette();
-            else if (ev is Native.WM_RBUTTONUP or Native.WM_CONTEXTMENU) ShowMenu();
+            if (ev is Native.NIN_SELECT or Native.NIN_KEYSELECT) _showPalette();
+            else if (ev == Native.WM_CONTEXTMENU) ShowMenu((short)(wParam & 0xFFFF), (short)((wParam >> 16) & 0xFFFF));
             return 0;
         }
         if (msg == _taskbarCreated && _taskbarCreated != 0)
@@ -147,7 +158,7 @@ internal sealed unsafe class TrayHost : IDisposable
         catch (Exception e)
         {
             // an exception must never cross into native code
-            System.Diagnostics.Debug.WriteLine($"Menew tray: {e}");
+            Log.Error("tray", e);
             return 0;
         }
     }

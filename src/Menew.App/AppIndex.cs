@@ -77,7 +77,7 @@ internal static class AppIndex
         }
         catch (Exception e) when (e is UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
         {
-            Debug.WriteLine($"Menew: packaged apps unavailable: {e.Message}");
+            Log.Write("apps", $"packaged apps unavailable: {e.Message}");
         }
         return list;
     }

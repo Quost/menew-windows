@@ -23,15 +23,25 @@ public static class Languages
         _ => "en",
     };
 
-    /// <summary>"pt-BR", "de_DE.UTF-8", "zh-Hans"... Anything else is English.</summary>
+    /// <summary>
+    /// "pt-BR", "de_DE.UTF-8", "zh-Hans"... Anything else is English. The Chinese strings are Simplified, so
+    /// Traditional Chinese (zh-Hant, zh-TW, zh-HK, zh-MO) gets English rather than a script its readers may not use.
+    /// </summary>
     public static Language FromCode(string? code)
     {
         var c = (code ?? "").Trim().ToLowerInvariant();
         if (c.StartsWith("pt", StringComparison.Ordinal)) return Language.Pt;
         if (c.StartsWith("de", StringComparison.Ordinal)) return Language.De;
         if (c.StartsWith("es", StringComparison.Ordinal)) return Language.Es;
-        if (c.StartsWith("zh", StringComparison.Ordinal)) return Language.Zh;
+        if (c.StartsWith("zh", StringComparison.Ordinal)) return IsTraditionalChinese(c) ? Language.En : Language.Zh;
         return Language.En;
+    }
+
+    private static bool IsTraditionalChinese(string code)
+    {
+        var parts = code.Split('-', '_', '.', '@');
+        if (parts.Contains("hans")) return false;
+        return parts.Any(p => p is "hant" or "tw" or "hk" or "mo" or "cht");
     }
 
     /// <summary>The Windows display language (Settings › Time and language).</summary>

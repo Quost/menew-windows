@@ -63,7 +63,7 @@ internal sealed class Updater : IDisposable
         }
         catch (Exception e)
         {
-            System.Diagnostics.Debug.WriteLine($"Menew updater: {e}");
+            Log.Error("updater", e);
             return null;
         }
 #endif
@@ -123,7 +123,7 @@ internal sealed class Updater : IDisposable
         catch (Exception e)
         {
             // start normally; the update stays in the tray menu
-            System.Diagnostics.Debug.WriteLine($"Menew updater: {e}");
+            Log.Error("updater", e);
             return false;
         }
         return true;
@@ -163,7 +163,7 @@ internal sealed class Updater : IDisposable
         }
         catch (Exception e)
         {
-            System.Diagnostics.Debug.WriteLine($"Menew updater: {e}");
+            Log.Error("updater", e);
             if (manual) Post(Strings.L("upd_check_failed"));
         }
         finally
@@ -184,7 +184,7 @@ internal sealed class Updater : IDisposable
         }
         catch (Exception e)
         {
-            System.Diagnostics.Debug.WriteLine($"Menew updater: {e}");
+            Log.Error("updater", e);
             // queued, not inline: this runs inside the (now destroyed) tray window's menu handler
             _queue.TryEnqueue(() => _restartFailed());
             Post(Strings.L("upd_check_failed"));

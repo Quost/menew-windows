@@ -1,5 +1,6 @@
 using Menew.Core;
 using Microsoft.UI;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using System.Runtime.InteropServices;
 using Microsoft.UI.Xaml;
@@ -38,7 +39,10 @@ public sealed partial class PaletteRow(PaletteItem item)
 public sealed partial class PaletteWindow : Window
 {
     private const int WidthDip = 680, HeightDip = 440;
+    // how long "Copied: 42" stays in the footer before the palette goes away
+    private static readonly TimeSpan CopiedFeedback = TimeSpan.FromMilliseconds(700);
 
+    private readonly DispatcherQueueTimer _hideTimer;
     private IReadOnlyList<AppEntry> _apps = [];
 
     public PaletteWindow()
@@ -47,6 +51,10 @@ public sealed partial class PaletteWindow : Window
         Query.PlaceholderText = Strings.L("search_placeholder");
         AutomationProperties.SetName(Query, Strings.L("search_placeholder"));
         ExtendsContentIntoTitleBar = true;
+        _hideTimer = DispatcherQueue.CreateTimer();
+        _hideTimer.Interval = CopiedFeedback;
+        _hideTimer.IsRepeating = false;
+        _hideTimer.Tick += (_, _) => Hide();
 
         var presenter = OverlappedPresenter.Create();
         presenter.IsResizable = false;
@@ -84,6 +92,7 @@ public sealed partial class PaletteWindow : Window
 
     public void ShowPalette()
     {
+        _hideTimer.Stop();
         PlaceOnActiveDisplay();
         Query.Text = "";
         Refresh();
@@ -93,7 +102,11 @@ public sealed partial class PaletteWindow : Window
         Query.Focus(FocusState.Programmatic);
     }
 
-    public void Hide() => AppWindow.Hide();
+    public void Hide()
+    {
+        _hideTimer.Stop();
+        AppWindow.Hide();
+    }
 
     /// <summary>Centered horizontally, a quarter down, on the display with the mouse (like the Mac).</summary>
     private void PlaceOnActiveDisplay()
@@ -121,6 +134,11 @@ public sealed partial class PaletteWindow : Window
         var text = row is null
             ? (Query.Text.Trim().Length > 0 ? Strings.L("nothing_found", Query.Text.Trim()) : "")
             : Strings.L(row.Item.Kind == ItemKind.Calculator ? "hint_copy" : "hint_open");
+        SetFooter(text);
+    }
+
+    private void SetFooter(string text)
+    {
         if (Footer.Text == text) return;
         Footer.Text = text;
         // the footer is a polite live region (PaletteWindow.xaml): tell screen readers it changed
@@ -164,30 +182,39 @@ public sealed partial class PaletteWindow : Window
 
     private void Run(PaletteItem item)
     {
-        Hide();
-        switch (item.Kind)
+        if (item.Kind == ItemKind.Calculator && item.Value is { } value)
         {
-            case ItemKind.Calculator when item.Value is { } value:
-                CopyToClipboard(value);
-                break;
-            case ItemKind.App when item.Target is { } target:
-                try
-                {
-                    AppIndex.Launch(target);
-                }
-                catch (System.ComponentModel.Win32Exception ex)
-                {
-                    System.Diagnostics.Debug.WriteLine($"Menew: could not open {target}: {ex.Message}");
-                }
-                break;
+            if (CopyToClipboard(value))
+            {
+                // like the Mac, confirm it: "Copied: 42" in the footer (read by screen readers), then the palette goes
+                SetFooter(Strings.L("copied_value", value));
+                _hideTimer.Start();
+            }
+            else
+            {
+                Hide();
+            }
+            return;
+        }
+        Hide();
+        if (item.Kind == ItemKind.App && item.Target is { } target)
+        {
+            try
+            {
+                AppIndex.Launch(target);
+            }
+            catch (System.ComponentModel.Win32Exception ex)
+            {
+                Log.Write("palette", $"could not open {target}: {ex.Message}");
+            }
         }
     }
 
     /// <summary>
     /// The clipboard can be held open by another app for a moment (CLIPBRD_E_CANT_OPEN): try a few times,
-    /// then give up quietly instead of crashing.
+    /// then give up quietly instead of crashing. True when the value is on the clipboard.
     /// </summary>
-    private static void CopyToClipboard(string value)
+    private static bool CopyToClipboard(string value)
     {
         const int Attempts = 3;
         for (var attempt = 1; ; attempt++)
@@ -198,17 +225,17 @@ public sealed partial class PaletteWindow : Window
                 data.SetText(value);
                 Clipboard.SetContent(data);
                 Clipboard.Flush();
-                return;
+                return true;
             }
             catch (COMException ex) when (attempt < Attempts)
             {
-                System.Diagnostics.Debug.WriteLine($"Menew: clipboard busy ({ex.HResult:X8}), retrying");
+                Log.Write("palette", $"clipboard busy ({ex.HResult:X8}), retrying");
                 Thread.Sleep(50);
             }
             catch (COMException ex)
             {
-                System.Diagnostics.Debug.WriteLine($"Menew: could not copy to the clipboard: {ex.Message}");
-                return;
+                Log.Write("palette", $"could not copy to the clipboard: {ex.Message}");
+                return false;
             }
         }
     }

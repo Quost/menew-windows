@@ -9,7 +9,7 @@
   "force-tag-creation": true,
   "always-update": true,
   "pull-request-title-pattern": "chore(release): ${version}",
-  "pull-request-header": "Merging this PR releases Menew for Windows: the Release workflow builds, packs and publishes it, then updates winget. The Unreleased notes of CHANGELOG.md become this version's section, which is the text of the GitHub release and of the update (edit it in this PR if needed).",
+  "pull-request-header": "Merging this PR releases Menew for Windows: the Release workflow builds, packs and publishes it, then updates winget. The release notes (the GitHub release and the update) are this version's section of CHANGELOG.md, copied from `## Unreleased` on main. To change them, edit the notes under `## Unreleased` on main, not in this PR: release-please rebuilds this branch from main on every push and would drop an edit made here. CI fails this PR if the section is missing or empty.",
   "packages": {
     ".": {
       "package-name": "menew-windows",

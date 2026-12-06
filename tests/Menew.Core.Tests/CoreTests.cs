@@ -163,6 +163,17 @@ public class StringsTests
     [InlineData("de-DE", Language.De)]
     [InlineData("es-419", Language.Es)]
     [InlineData("zh-Hans-CN", Language.Zh)]
+    [InlineData("zh-CN", Language.Zh)]
+    [InlineData("zh-SG", Language.Zh)]
+    [InlineData("zh", Language.Zh)]
+    [InlineData("zh-Hans-HK", Language.Zh)]
+    // the Chinese strings are Simplified: Traditional Chinese falls back to English
+    [InlineData("zh-TW", Language.En)]
+    [InlineData("zh-HK", Language.En)]
+    [InlineData("zh-MO", Language.En)]
+    [InlineData("zh-Hant", Language.En)]
+    [InlineData("zh-Hant-TW", Language.En)]
+    [InlineData("zh_TW.UTF-8", Language.En)]
     [InlineData("fr-FR", Language.En)]
     public void LanguageFollowsTheCultureName(string code, Language expected) =>
         Assert.Equal(expected, Languages.FromCode(code));

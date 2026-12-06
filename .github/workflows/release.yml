@@ -180,6 +180,11 @@ jobs:
           merge-multiple: true
       - name: Notes and checksums
         run: |
+          # the winget line only once Pururucos.Menew is accepted in winget-pkgs (none for pre-releases: no beta channel)
+          winget_ready=false
+          if [ "$PRERELEASE" != "true" ] && gh api repos/microsoft/winget-pkgs/contents/manifests/p/Pururucos/Menew --silent 2>/dev/null; then
+            winget_ready=true
+          fi
           cd dist
           sha256sum -- * | tee ../SHA256SUMS
           mv ../SHA256SUMS .
@@ -191,8 +196,10 @@ jobs:
             awk -v v="$VERSION" '$0 == "## " v { found = 1; next } found && /^## / { exit } found { print }' CHANGELOG.md
             printf '\n### Download\n\n'
             printf -- '- **Installer:** [Menew-win-x64-Setup.exe](https://github.com/%s/releases/download/%s/Menew-win-x64-Setup.exe) (most PCs) or [Menew-win-arm64-Setup.exe](https://github.com/%s/releases/download/%s/Menew-win-arm64-Setup.exe) (ARM, e.g. Snapdragon)\n' "$GH_REPO" "$TAG" "$GH_REPO" "$TAG"
-            # shellcheck disable=SC2016 # Markdown backticks, not a command
-            printf -- '- **winget:** `winget install Pururucos.Menew`\n'
+            if [ "$winget_ready" = "true" ]; then
+              # shellcheck disable=SC2016 # Markdown backticks, not a command
+              printf -- '- **winget:** `winget install Pururucos.Menew`\n'
+            fi
           } > RELEASE_NOTES.md
           cat RELEASE_NOTES.md
           ls -la dist
@@ -255,6 +262,14 @@ jobs:
           $x64 = "$base/Menew-win-x64-Setup.exe"
           $arm64 = "$base/Menew-win-arm64-Setup.exe"
           $notesUrl = "https://github.com/$env:GITHUB_REPOSITORY/releases/tag/$env:TAG"
+          # one PR at a time: while one for Pururucos.Menew is still open (a new package waits for a moderator),
+          # another submission would only be closed as a duplicate
+          $open = gh search prs --repo microsoft/winget-pkgs --state open "$env:PACKAGE" --json url --jq '.[].url'
+          if ($LASTEXITCODE -ne 0) { throw 'could not search the open winget-pkgs pull requests' }
+          if ($open) {
+            Write-Host "::notice::winget skipped: a pull request for $env:PACKAGE is still open in microsoft/winget-pkgs ($($open -join '; ')). Submit $env:VERSION after it is merged: re-run this job, or let the next release do it."
+            exit 0
+          }
           gh api "repos/microsoft/winget-pkgs/contents/manifests/p/Pururucos/Menew" --silent 2>$null
           if ($LASTEXITCODE -eq 0) {
             ./wingetcreate.exe update $env:PACKAGE --version $env:VERSION --urls "$x64|x64" "$arm64|arm64" `
@@ -275,7 +290,12 @@ jobs:
               foreach ($key in $values.Keys) { $text = $text.Replace($key, $values[$key]) }
               Set-Content -Path (Join-Path $out $file.Name) -Value $text -Encoding utf8NoBOM -NoNewline
             }
-            if (Get-Command winget -ErrorAction SilentlyContinue) { winget validate --manifest $out }
+            if (Get-Command winget -ErrorAction SilentlyContinue) {
+              winget validate --manifest $out
+              if ($LASTEXITCODE -ne 0) { Write-Host "::warning::winget validate reported problems (exit code $LASTEXITCODE), see above." }
+            } else {
+              Write-Host "::warning::winget is not installed on this runner: the manifests were not validated before submitting (winget-pkgs validates them on the PR)."
+            }
             ./wingetcreate.exe submit --token $env:WINGET_TOKEN $out
           }
           if ($LASTEXITCODE -ne 0) { throw "wingetcreate exited with code $LASTEXITCODE" }
