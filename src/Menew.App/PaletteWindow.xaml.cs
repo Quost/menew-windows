@@ -1,6 +1,5 @@
 using Menew.Core;
 using Microsoft.UI;
-using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using System.Runtime.InteropServices;
 using Microsoft.UI.Xaml;
@@ -42,7 +41,7 @@ public sealed partial class PaletteWindow : Window
     // how long "Copied: 42" stays in the footer before the palette goes away
     private static readonly TimeSpan CopiedFeedback = TimeSpan.FromMilliseconds(700);
 
-    private readonly DispatcherQueueTimer _hideTimer;
+    private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _hideTimer;
     private IReadOnlyList<AppEntry> _apps = [];
 
     public PaletteWindow()
