@@ -38,6 +38,12 @@
     <Content Include="Assets\Menew.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- menew_ffi.dll, the Rust core shared with Menew for Linux, built by cargo for this RuntimeIdentifier -->
+  <PropertyGroup>
+    <MenewFfiForRid>true</MenewFfiForRid>
+  </PropertyGroup>
+  <Import Project="..\..\build\MenewFfi.targets" />
+
   <!-- WinUI currently leaves compiled XAML resources out of unpackaged Native AOT publishes. -->
   <Target Name="CopyXamlResourcesForAot" AfterTargets="Publish" Condition="'$(PublishAot)' == 'true'">
     <ItemGroup>

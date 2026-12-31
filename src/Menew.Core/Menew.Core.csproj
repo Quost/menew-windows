@@ -1,9 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Pure logic, no Windows APIs: builds and tests on any OS (CI runs it on Linux too). -->
+  <!-- No Windows APIs: builds and tests on any OS (CI runs it on Linux too). The palette logic is menew-core, the
+       Rust core shared with Menew for Linux, called through menew_ffi (CoreEngine.cs). -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <IsAotCompatible>true</IsAotCompatible>
     <RootNamespace>Menew.Core</RootNamespace>
+    <!-- LibraryImport (CoreEngine.cs) generates unsafe marshalling code -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Menew.Core.Tests" />

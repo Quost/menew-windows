@@ -13,6 +13,9 @@ public partial class App : Application
     private PaletteWindow? _palette;
     private TrayHost? _tray;
     private Updater? _updater;
+    private CoreEngine? _engine;
+    private DispatcherQueueTimer? _timerTick;
+    private string _tooltip = "";
 
     public App()
     {
@@ -26,10 +29,55 @@ public partial class App : Application
         Languages.Current = Languages.Detect();
         _updater = new Updater(text => _tray?.Notify("Menew", text), RemoveTrayIcon, AddTrayIcon);
         if (_updater.ApplyPendingAtStart()) return;
-        _palette = new PaletteWindow();
+        _engine = StartEngine();
+        _palette = new PaletteWindow(_engine, Notify, Quit);
         AddTrayIcon();
+        if (_engine is null) Notify("Menew", Strings.L("core_missing"));
         LoadApps();
+        StartTimerTick();
         _updater.Start();
+    }
+
+    /// <summary>
+    /// menew-core (menew_ffi.dll next to Menew.exe). Recent picks live in %AppData%\Menew\recents.json. Null when the
+    /// library is missing or from another version: Menew still runs, and the palette says what is wrong.
+    /// </summary>
+    private static CoreEngine? StartEngine()
+    {
+        try
+        {
+            var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Menew");
+            Directory.CreateDirectory(data);
+            return new CoreEngine(Languages.Current, Path.Combine(data, "recents.json"));
+        }
+        catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException
+            or InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            Log.Error("core", e);
+            return null;
+        }
+    }
+
+    private void Notify(string title, string text) => _tray?.Notify(title, text);
+
+    /// <summary>Once a second: timers that ended become notifications, and the tray tooltip shows the countdown.</summary>
+    private void StartTimerTick()
+    {
+        if (_engine is null) return;
+        _timerTick = DispatcherQueue.GetForCurrentThread().CreateTimer();
+        _timerTick.Interval = TimeSpan.FromSeconds(1);
+        _timerTick.IsRepeating = true;
+        _timerTick.Tick += (_, _) =>
+        {
+            if (_engine is null) return;
+            foreach (var done in _engine.DueTimers()) Notify(done.Title, done.Body);
+            var status = _engine.TrayText();
+            var tooltip = status is null ? Strings.L("tray_tooltip") : $"Menew · {status.Tooltip}";
+            if (tooltip == _tooltip) return;
+            _tooltip = tooltip;
+            _tray?.SetTooltip(tooltip);
+        };
+        _timerTick.Start();
     }
 
     /// <summary>The tray icon and hotkey; also brings them back when an update install could not start.</summary>
@@ -39,6 +87,7 @@ public partial class App : Application
         var palette = _palette;
         var icon = Path.Combine(AppContext.BaseDirectory, "Assets", "Menew.ico");
         _tray = new TrayHost(icon, palette.Toggle, palette.ShowPalette, Quit, _updater);
+        _tooltip = "";
         if (!_tray.HotkeyRegistered)
         {
             _tray.Notify("Menew", Strings.L("hotkey_taken"));
@@ -55,7 +104,12 @@ public partial class App : Application
         Task.Run(() =>
         {
             var apps = AppIndex.Load();
-            queue.TryEnqueue(() => _palette?.SetApps(apps));
+            queue.TryEnqueue(() =>
+            {
+                // the engine is used on the UI thread only
+                _engine?.SetApps(apps);
+                _palette?.AppsChanged();
+            });
         });
     }
 
@@ -67,8 +121,11 @@ public partial class App : Application
 
     private void Quit()
     {
+        _timerTick?.Stop();
         RemoveTrayIcon();
         _updater?.Dispose();
+        _engine?.Dispose();
+        _engine = null;
         Exit();
     }
 }

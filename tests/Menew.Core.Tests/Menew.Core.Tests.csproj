@@ -14,4 +14,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Menew.Core\Menew.Core.csproj" />
   </ItemGroup>
+  <!-- menew_ffi for this machine (Rust, cargo): the engine tests load it like the app does -->
+  <Import Project="..\..\build\MenewFfi.targets" />
 </Project>

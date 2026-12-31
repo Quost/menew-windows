@@ -82,6 +82,15 @@ internal sealed unsafe class TrayHost : IDisposable
         hIcon = _icon,
     };
 
+    /// <summary>The tooltip of the icon: "Menew", or the countdown while a timer runs.</summary>
+    public void SetTooltip(string text)
+    {
+        if (!_added) return;
+        var data = NewData(Native.NIF_TIP | Native.NIF_SHOWTIP);
+        Native.Fill(data.szTip, 128, text);
+        Native.Shell_NotifyIcon(Native.NIM_MODIFY, &data);
+    }
+
     /// <summary>A notification balloon from the tray icon (Windows shows it as a toast).</summary>
     public void Notify(string title, string text)
     {

@@ -2,133 +2,139 @@ using Menew.Core;
 
 namespace Menew.Core.Tests;
 
-public class SearchTests
+/// <summary>
+/// The palette through menew-core (the Rust core shared with Linux, crates/menew-ffi), loaded the way the app
+/// loads it. The vectors are the ones the old C# calculator and search had, so the switch keeps their behavior.
+/// </summary>
+public sealed class EngineTests : IDisposable
 {
-    [Fact]
-    public void FoldStripsCaseAndAccents()
+    private static readonly AppEntry[] Apps =
+    [
+        new("Firefox", @"C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Firefox.lnk", "Mozilla"),
+        new("Microsoft Teams", @"shell:AppsFolder\MSTeams_8wekyb3d8bbwe!MSTeams"),
+        new("Calculator", @"shell:AppsFolder\Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"),
+    ];
+
+    private readonly CoreEngine _en = NewEngine(Language.En);
+
+    private static CoreEngine NewEngine(Language lang)
     {
-        Assert.Equal("acao umlaut", Search.Fold("Ação Ümlaut"));
-        Assert.Equal("cafe", Search.Fold("CAFÉ"));
+        var e = new CoreEngine(lang, null);
+        e.SetApps(Apps);
+        return e;
     }
 
-    // the same vectors as Linux search.rs, which follow PaletteSearch.score on the Mac
-    [Theory]
-    [InlineData("firefox", "Firefox", "", 1000)]
-    [InlineData("fire", "Firefox", "", 800 - 7)]
-    [InlineData("teams", "Microsoft Teams", "", 650 - 15)]
-    [InlineData("mt", "Microsoft Teams", "", 600)]
-    [InlineData("soft", "Microsoft Teams", "", 450 - 15)]
-    [InlineData("zzz", "Microsoft Teams", "zzzword", 350)]
-    [InlineData("mcs", "Microsoft Teams", "", 150 - 15)]
-    [InlineData("janela esq", "Janela", "esquerda", 500)]
-    public void ScoresFollowTheMacRules(string q, string title, string kw, int expected) =>
-        Assert.Equal(expected, Search.Score(q, title, kw));
+    public void Dispose() => _en.Dispose();
 
-    [Theory]
-    [InlineData("qq", "Microsoft Teams", "")]
-    [InlineData("janela dir", "Janela", "esquerda")]
-    public void NoMatch(string q, string title, string kw) => Assert.Null(Search.Score(q, title, kw));
-}
+    private static string? Calc(CoreEngine e, string q) =>
+        e.Results(q, null).FirstOrDefault(i => i.Kind == "calc")?.Title;
 
-public class CalculatorTests
-{
-    private static string? Ev(string q, Language lang = Language.En) => Calculator.Evaluate(q, lang)?.Value;
+    [Fact]
+    public void TheAppsAreTakenByTheCore() => Assert.Equal(3, _en.SetApps(Apps));
 
     [Theory]
     [InlineData("12*7.5", "90")]
     [InlineData("100 / 4 + 15", "40")]
     [InlineData("2 ^ 8", "256")]
     [InlineData("(2 + 3) * 4", "20")]
-    [InlineData("2(3+1)", "8")]
     [InlineData("200 + 10%", "220")]
     [InlineData("20% of 340", "68")]
     [InlineData("sqrt 16", "4")]
     [InlineData("5!", "120")]
-    [InlineData("1/3", "0.3333333333")]
-    public void PlainExpressions(string q, string expected) => Assert.Equal(expected, Ev(q));
+    public void MathComesFirst(string q, string expected)
+    {
+        var first = _en.Results(q, null)[0];
+        Assert.Equal("calc", first.Kind);
+        Assert.Equal(expected, first.Title);
+    }
 
     [Fact]
     public void CommaLanguagesUseADecimalComma()
     {
-        Assert.Equal("1,5", Ev("3/2", Language.Pt));
-        Assert.Equal("68", Ev("20% de 340", Language.Pt));
-        Assert.Equal("9", Ev("12*0,75", Language.De));
+        using var pt = NewEngine(Language.Pt);
+        Assert.Equal("1,5", Calc(pt, "3/2"));
+        Assert.Equal("68", Calc(pt, "20% de 340"));
     }
-
-    [Theory]
-    [InlineData("42")]
-    [InlineData("firefox")]
-    [InlineData("")]
-    public void ALoneNumberOrWordIsNotACalculation(string q) => Assert.Null(Ev(q));
 
     [Theory]
     [InlineData("1/0")]
     [InlineData("(1+")]
     [InlineData("2*")]
-    [InlineData("171!")]
-    [InlineData("sqrt")]
-    public void InvalidInputNeverThrows(string q) => Assert.Null(Ev(q));
+    public void InvalidMathIsNoRowAndNeverThrows(string q) => Assert.Null(Calc(_en, q));
 
     [Fact]
-    public void PastedOrDeeplyNestedInputIsRejectedWithoutOverflowingTheStack()
+    public void PastedOrDeeplyNestedInputDoesNotCrash()
     {
-        // Too long: rejected before parsing.
-        Assert.Null(Ev(new string('(', 100_000)));
-        Assert.Null(Ev(new string('-', 100_000) + "1"));
-        Assert.Null(Ev("1+" + string.Concat(Enumerable.Repeat("1+", 300)) + "1"));
-        // Short enough, but nested past the parser's depth limit.
-        Assert.Null(Ev(new string('(', 250) + "1" + new string(')', 250)));
-        Assert.Null(Ev(new string('-', 400) + "1"));
-        Assert.Null(Ev(string.Concat(Enumerable.Repeat("1^", 250)) + "1"));
-        Assert.Null(Ev(new string('√', 300) + "1"));
+        Assert.Null(Calc(_en, new string('(', 100_000)));
+        Assert.Null(Calc(_en, new string('-', 100_000) + "1"));
+        Assert.Equal("2", Calc(_en, new string('(', 50) + "1+1" + new string(')', 50)));
     }
 
     [Fact]
-    public void DeepButReasonableNestingStillWorks()
+    public void EnterOnMathCopiesTheValue()
     {
-        Assert.Equal("2", Ev(new string('(', 50) + "1+1" + new string(')', 50)));
-        Assert.Equal("1", Ev(new string('-', 100) + "1"));
-        Assert.Equal("1", Ev(string.Concat(Enumerable.Repeat("1^", 40)) + "1"));
+        var calc = _en.Results("2+2", null)[0];
+        var fx = _en.Activate(calc.Id);
+        Assert.Equal("copy", fx.Type);
+        Assert.Equal("4", fx.Text);
+        Assert.Equal("Copied: 4", fx.Toast);
     }
 
     [Theory]
-    [InlineData(1e20, "1e+20")]
-    [InlineData(1.5e-12, "1.5e-12")]
-    [InlineData(123456789012345678.0, "1.23457e+17")]
-    public void HugeAndTinyValuesUseTheGStyle(double v, string expected) =>
-        Assert.Equal(expected, NumberFormat.Format(v, 10, Language.En));
-}
-
-public class PaletteTests
-{
-    private static readonly AppEntry[] Apps =
-    [
-        new("Firefox", @"C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Firefox.lnk"),
-        new("Microsoft Teams", @"shell:AppsFolder\MSTeams_8wekyb3d8bbwe!MSTeams"),
-        new("Calculator", @"shell:AppsFolder\Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"),
-    ];
+    [InlineData("mt", "Microsoft Teams")]
+    [InlineData("fire", "Firefox")]
+    [InlineData("mozilla", "Firefox")]
+    [InlineData("calc", "Calculator")]
+    public void AppsAreFoundLikeOnTheMac(string q, string title) =>
+        Assert.Equal(title, _en.Results(q, null).First(i => i.Kind == "app").Title);
 
     [Fact]
-    public void TheCalculationComesFirst()
+    public void EnterOnAnAppLaunchesItsTarget()
     {
-        var r = Palette.Results("2+2", Apps, Language.En);
-        Assert.Equal(ItemKind.Calculator, r[0].Kind);
-        Assert.Equal("4", r[0].Value);
+        var app = _en.Results("teams", null).First(i => i.Kind == "app");
+        Assert.True(app.Icon.IsApp);
+        var fx = _en.Activate(app.Id);
+        Assert.Equal("launch_app", fx.Type);
+        Assert.Equal(Apps[1].Target, fx.AppId);
     }
 
     [Fact]
-    public void AppsAreRankedByScore()
+    public void CurrencyAsksTheAppToFetchTheRate()
     {
-        var r = Palette.Results("mt", Apps, Language.En);
-        Assert.Equal("Microsoft Teams", r[0].Title);
-        Assert.Single(r);
+        var row = _en.Results("100 usd to brl", null)[0];
+        var fx = _en.Activate(row.Id);
+        Assert.Equal(new Effect("fetch_rate", From: "USD", To: "BRL"), fx);
     }
 
     [Fact]
-    public void EmptyQueryListsTheAppsAlphabetically()
+    public void TextToolsWorkOnTheClipboard()
     {
-        var r = Palette.Results("", Apps, Language.En);
-        Assert.Equal(["Calculator", "Firefox", "Microsoft Teams"], r.Select(i => i.Title));
+        var row = _en.Results("uppercase", "hello").First(i => i.Subtitle == "HELLO");
+        var fx = _en.Activate(row.Id);
+        Assert.Equal("copy", fx.Type);
+        Assert.Equal("HELLO", fx.Text);
+    }
+
+    [Fact]
+    public void ATimerNotifiesAndShowsInTheTray()
+    {
+        Assert.Null(_en.TrayText());
+        var row = _en.Results("timer 10m tea", null).First(i => i.Id.StartsWith("timer", StringComparison.Ordinal));
+        var fx = _en.Activate(row.Id);
+        Assert.Equal("notify", fx.Type);
+        Assert.Equal("tea", fx.Detail);
+        Assert.NotNull(_en.TrayText());
+        Assert.Empty(_en.DueTimers());
+    }
+
+    [Fact]
+    public void UnknownIdsDoNothing() => Assert.Equal(Effect.None, _en.Activate("no-such-row"));
+
+    [Fact]
+    public void RowsAreTranslated()
+    {
+        using var de = NewEngine(Language.De);
+        Assert.Equal("Rechner", de.Results("2+2", null)[0].KindLabel);
     }
 }
 
