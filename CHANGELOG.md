@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.1.0
+
+- Start Menew for Windows (C# + WinUI 3 on the shared Rust core)
+- Describe the first release as a preview of the command palette
+- Add the /windows page content for menew.pururucos.com.br
+
 ## 0.1.0-beta.1
 
 **First preview of Menew for Windows**, for testers: the command palette and the tray icon. Clipboard history, notes, screenshots and the settings window come in the next versions. It has not been run on many PCs yet: if something does not work, the log below helps in an issue.

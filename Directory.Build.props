@@ -10,6 +10,6 @@
     <Authors>Matheus Quost</Authors>
     <Product>Menew</Product>
     <Copyright>Copyright (C) 2026 Matheus Quost. GPL-3.0-only.</Copyright>
-    <Version>0.1.0-beta.1</Version>
+    <Version>0.1.0</Version>
   </PropertyGroup>
 </Project>
