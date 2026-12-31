@@ -10,13 +10,16 @@ public static class Strings
     internal static readonly (string Key, string[] Texts)[] Table =
     [
         // ---- palette (Palette.swift) ----
-        ("search_placeholder", ["Search apps, do math…", "Buscar apps, fazer contas…", "Apps suchen, rechnen…", "Buscar apps, hacer cálculos…", "搜索应用、计算…"]),
-        ("kind_calc", ["Calculator", "Calculadora", "Rechner", "Calculadora", "计算器"]),
-        ("kind_app", ["App", "App", "App", "App", "应用"]),
+        ("search_placeholder", ["Search apps, do math, convert…", "Buscar apps, fazer contas, converter…", "Apps suchen, rechnen, umrechnen…", "Buscar apps, hacer cálculos, convertir…", "搜索应用、计算、换算…"]),
         ("nothing_found", ["Nothing found for “{}”", "Nada encontrado para “{}”", "Nichts gefunden für „{}“", "No se encontró nada para «{}»", "未找到 “{}”"]),
         ("copied_value", ["Copied: {}", "Copiado: {}", "Kopiert: {}", "Copiado: {}", "已复制：{}"]),
         ("hint_open", ["↩ open", "↩ abrir", "↩ öffnen", "↩ abrir", "↩ 打开"]),
         ("hint_copy", ["↩ copy", "↩ copiar", "↩ kopieren", "↩ copiar", "↩ 复制"]),
+        ("hint_run", ["↩ run", "↩ executar", "↩ ausführen", "↩ ejecutar", "↩ 运行"]),
+        ("rate_fetching", ["Getting today's rate…", "Buscando a cotação do dia…", "Tageskurs wird geladen …", "Obteniendo la cotización del día…", "正在获取今日汇率…"]),
+        ("rate_failed", ["Could not get the exchange rate. Check the connection.", "Não foi possível obter a cotação. Verifique a conexão.", "Der Wechselkurs konnte nicht geladen werden. Prüfe die Verbindung.", "No se pudo obtener la cotización. Revisa la conexión.", "无法获取汇率。请检查网络连接。"]),
+        ("not_yet_windows", ["Not on Windows yet", "Ainda não disponível no Windows", "Unter Windows noch nicht verfügbar", "Aún no disponible en Windows", "Windows 版暂不支持"]),
+        ("core_missing", ["Menew could not load its core (menew_ffi.dll). Reinstall Menew.", "O Menew não conseguiu carregar seu núcleo (menew_ffi.dll). Reinstale o Menew.", "Menew konnte seinen Kern (menew_ffi.dll) nicht laden. Installiere Menew neu.", "Menew no pudo cargar su núcleo (menew_ffi.dll). Reinstala Menew.", "Menew 无法加载其核心组件（menew_ffi.dll）。请重新安装 Menew。"]),
         // ---- tray (MenuBar / App.swift) ----
         ("tray_tooltip", ["Menew", "Menew", "Menew", "Menew", "Menew"]),
         ("tray_open_palette", ["Open palette", "Abrir paleta", "Palette öffnen", "Abrir paleta", "打开命令面板"]),

@@ -3,7 +3,8 @@ using System.Runtime.InteropServices;
 namespace Menew;
 
 /// <summary>
-/// The few Win32 calls Menew needs (tray icon, global hotkey, a message-only window, the tray menu).
+/// The few Win32 calls Menew needs (tray icon, global hotkey, a message-only window, the tray menu, pasting
+/// into the app in front).
 /// Source-generated P/Invoke, so it works with Native AOT; no third-party packages.
 /// </summary>
 internal static unsafe partial class Native
@@ -37,6 +38,10 @@ internal static unsafe partial class Native
     public const int SM_CXSMICON = 49, SM_CYSMICON = 50;
 
     public static readonly nint HWND_MESSAGE = -3;
+
+    public const uint INPUT_KEYBOARD = 1;
+    public const uint KEYEVENTF_KEYUP = 0x2;
+    public const ushort VK_CONTROL = 0x11, VK_V = 0x56;
 
     public const uint CWMO_DEFAULT = 0;
 
@@ -75,6 +80,42 @@ internal static unsafe partial class Native
         public uint dwInfoFlags;
         public Guid guidItem;
         public nint hBalloonIcon;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct MOUSEINPUT
+    {
+        public int dx;
+        public int dy;
+        public uint mouseData;
+        public uint dwFlags;
+        public uint time;
+        public nint dwExtraInfo;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct KEYBDINPUT
+    {
+        public ushort wVk;
+        public ushort wScan;
+        public uint dwFlags;
+        public uint time;
+        public nint dwExtraInfo;
+    }
+
+    // the union of INPUT: MOUSEINPUT is its largest member, so it sets the size SendInput checks
+    [StructLayout(LayoutKind.Explicit)]
+    public struct INPUTUNION
+    {
+        [FieldOffset(0)] public MOUSEINPUT mi;
+        [FieldOffset(0)] public KEYBDINPUT ki;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct INPUT
+    {
+        public uint type;
+        public INPUTUNION u;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -153,6 +194,33 @@ internal static unsafe partial class Native
 
     [LibraryImport("user32.dll")]
     public static partial uint GetDpiForWindow(nint hwnd);
+
+    [LibraryImport("user32.dll")]
+    public static partial nint GetForegroundWindow();
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool IsWindow(nint hwnd);
+
+    [LibraryImport("user32.dll", SetLastError = true)]
+    public static partial uint SendInput(uint count, INPUT* inputs, int size);
+
+    /// <summary>Ctrl+V to the window in front, as if typed.</summary>
+    public static bool SendPaste()
+    {
+        var keys = stackalloc INPUT[4];
+        keys[0] = Key(VK_CONTROL, false);
+        keys[1] = Key(VK_V, false);
+        keys[2] = Key(VK_V, true);
+        keys[3] = Key(VK_CONTROL, true);
+        return SendInput(4, keys, sizeof(INPUT)) == 4;
+    }
+
+    private static INPUT Key(ushort vk, bool up) => new()
+    {
+        type = INPUT_KEYBOARD,
+        u = new INPUTUNION { ki = new KEYBDINPUT { wVk = vk, dwFlags = up ? KEYEVENTF_KEYUP : 0 } },
+    };
 
     [LibraryImport("ole32.dll")]
     public static partial int CoWaitForMultipleObjects(uint flags, uint timeoutMs, uint count, nint* handles, out uint index);

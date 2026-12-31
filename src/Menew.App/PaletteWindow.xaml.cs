@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Menew.Core;
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
@@ -7,6 +8,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Graphics;
 using Windows.System;
@@ -16,24 +18,25 @@ namespace Menew;
 /// <summary>One row of the list (x:Bind needs a type of this assembly).</summary>
 public sealed partial class PaletteRow(PaletteItem item)
 {
+    private static readonly FontFamily Symbols = new("Segoe Fluent Icons, Segoe MDL2 Assets");
+    private static readonly FontFamily Emoji = new("Segoe UI Emoji");
+
     public PaletteItem Item { get; } = item;
     public string Title => Item.Title;
-    public string Subtitle => Item.Subtitle;
-
-    // Segoe Fluent Icons
-    public string Glyph => Item.Kind switch
-    {
-        ItemKind.Calculator => "",
-        _ => "",
-    };
+    public string Subtitle => Item.Subtitle ?? "";
+    public Visibility SubtitleVisibility => string.IsNullOrEmpty(Item.Subtitle) ? Visibility.Collapsed : Visibility.Visible;
+    public string KindLabel => Item.KindLabel;
+    public string IconText => Item.Icon.Glyph ?? IconGlyphs.For(Item);
+    public FontFamily IconFont => Item.Icon.Glyph is null ? Symbols : Emoji;
 
     // the name screen readers announce for the row (UIA falls back to ToString for data items)
-    public override string ToString() => string.IsNullOrEmpty(Subtitle) ? Title : $"{Title}, {Subtitle}";
+    public override string ToString() => string.IsNullOrEmpty(Item.Subtitle) ? Title : $"{Title}, {Subtitle}";
 }
 
 /// <summary>
 /// The command palette (the Mac's <c>Palette.swift</c> window): a floating, borderless, always on
-/// top window with acrylic, centered on the display under the mouse, hidden when it loses focus.
+/// top window with acrylic, centered on the display under the mouse, hidden when it loses focus. The rows and what
+/// Enter does come from menew-core (<see cref="CoreEngine"/>); this window does the Windows part of each effect.
 /// </summary>
 public sealed partial class PaletteWindow : Window
 {
@@ -41,11 +44,24 @@ public sealed partial class PaletteWindow : Window
     // how long "Copied: 42" stays in the footer before the palette goes away
     private static readonly TimeSpan CopiedFeedback = TimeSpan.FromMilliseconds(700);
 
-    private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _hideTimer;
-    private IReadOnlyList<AppEntry> _apps = [];
+    // how long Windows needs to give the focus back to the previous app before Ctrl+V reaches it
+    private static readonly TimeSpan PasteDelay = TimeSpan.FromMilliseconds(120);
 
-    public PaletteWindow()
+    private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _hideTimer;
+    private readonly CoreEngine? _engine;
+    private readonly Action<string, string> _notify;
+    private readonly Action _quit;
+    private string? _clipboardText;
+    private nint _previousWindow;
+    private int _fetches;
+
+    /// <param name="engine">menew-core, or null when menew_ffi.dll could not be loaded (the palette then says so).</param>
+    /// <param name="notify">A notification (title, text) from the tray icon.</param>
+    public PaletteWindow(CoreEngine? engine, Action<string, string> notify, Action quit)
     {
+        _engine = engine;
+        _notify = notify;
+        _quit = quit;
         InitializeComponent();
         Query.PlaceholderText = Strings.L("search_placeholder");
         AutomationProperties.SetName(Query, Strings.L("search_placeholder"));
@@ -77,9 +93,9 @@ public sealed partial class PaletteWindow : Window
         };
     }
 
-    public void SetApps(IReadOnlyList<AppEntry> apps)
+    /// <summary>The engine got a new app list: search again if the palette is open.</summary>
+    public void AppsChanged()
     {
-        _apps = apps;
         if (AppWindow.IsVisible) Refresh();
     }
 
@@ -92,13 +108,36 @@ public sealed partial class PaletteWindow : Window
     public void ShowPalette()
     {
         _hideTimer.Stop();
+        var hwnd = Win32Interop.GetWindowFromWindowId(AppWindow.Id);
+        var front = Native.GetForegroundWindow();
+        if (front != hwnd) _previousWindow = front;
         PlaceOnActiveDisplay();
         Query.Text = "";
+        _clipboardText = null;
         Refresh();
+        _ = ReadClipboardAsync();
         AppWindow.Show(true);
         Activate();
-        Native.SetForegroundWindow(Win32Interop.GetWindowFromWindowId(AppWindow.Id));
+        Native.SetForegroundWindow(hwnd);
         Query.Focus(FocusState.Programmatic);
+    }
+
+    /// <summary>The text on the clipboard feeds the text tools ("uppercase", "base64"...): read it once per opening.</summary>
+    private async Task ReadClipboardAsync()
+    {
+        try
+        {
+            var content = Clipboard.GetContent();
+            if (!content.Contains(StandardDataFormats.Text)) return;
+            var text = await content.GetTextAsync();
+            if (!AppWindow.IsVisible) return;
+            _clipboardText = text;
+            if (Query.Text.Trim().Length > 0) Refresh();
+        }
+        catch (Exception e) when (e is COMException or UnauthorizedAccessException)
+        {
+            // another app holds the clipboard: the text tools just have nothing to work on
+        }
     }
 
     public void Hide()
@@ -121,7 +160,13 @@ public sealed partial class PaletteWindow : Window
 
     private void Refresh()
     {
-        var items = Palette.Results(Query.Text, _apps, Languages.Current);
+        if (_engine is null)
+        {
+            Results.ItemsSource = null;
+            SetFooter(Strings.L("core_missing"));
+            return;
+        }
+        var items = _engine.Results(Query.Text, _clipboardText);
         Results.ItemsSource = items.Select(i => new PaletteRow(i)).ToList();
         if (items.Count > 0) Results.SelectedIndex = 0;
         UpdateFooter();
@@ -132,7 +177,12 @@ public sealed partial class PaletteWindow : Window
         var row = Results.SelectedItem as PaletteRow;
         var text = row is null
             ? (Query.Text.Trim().Length > 0 ? Strings.L("nothing_found", Query.Text.Trim()) : "")
-            : Strings.L(row.Item.Kind == ItemKind.Calculator ? "hint_copy" : "hint_open");
+            : Strings.L(row.Item.Kind switch
+            {
+                "calc" => "hint_copy",
+                "app" => "hint_open",
+                _ => "hint_run",
+            });
         SetFooter(text);
     }
 
@@ -181,31 +231,118 @@ public sealed partial class PaletteWindow : Window
 
     private void Run(PaletteItem item)
     {
-        if (item.Kind == ItemKind.Calculator && item.Value is { } value)
+        if (_engine is null) return;
+        Do(_engine.Activate(item.Id), item.KeepOpen);
+    }
+
+    /// <summary>The Windows side of an effect (crates/menew-ffi/include/menew.h): menew-core did the rest.</summary>
+    private void Do(Effect fx, bool keepOpen)
+    {
+        switch (fx.Type)
         {
-            if (CopyToClipboard(value))
-            {
-                // like the Mac, confirm it: "Copied: 42" in the footer (read by screen readers), then the palette goes
-                SetFooter(Strings.L("copied_value", value));
-                _hideTimer.Start();
-            }
-            else
-            {
+            case "copy" when fx.Text is { } text:
+                if (CopyToClipboard(text))
+                {
+                    // like the Mac, confirm it: "Copied: 42" in the footer (read by screen readers), then the palette goes
+                    SetFooter(fx.Toast ?? Strings.L("copied_value", text));
+                    _hideTimer.Start();
+                }
+                else
+                {
+                    Hide();
+                }
+                break;
+            case "paste_text" when fx.Text is { } text:
                 Hide();
-            }
-            return;
+                if (CopyToClipboard(text)) PasteIntoPreviousApp();
+                break;
+            case "open_uri" when fx.Uri is { } uri:
+                if (!keepOpen) Hide();
+                Open(uri);
+                break;
+            case "launch_app" when fx.AppId is { } target:
+                if (!keepOpen) Hide();
+                try
+                {
+                    AppIndex.Launch(target);
+                }
+                catch (System.ComponentModel.Win32Exception ex)
+                {
+                    Log.Write("palette", $"could not open {target}: {ex.Message}");
+                }
+                break;
+            case "show" when fx.Text is { } text:
+                SetFooter(text);
+                break;
+            case "notify" when fx.Text is { } text:
+                if (!keepOpen) Hide();
+                _notify(text, fx.Detail ?? "");
+                break;
+            case "fill_query" when fx.Text is { } text:
+                Query.Text = text;
+                Query.SelectionStart = text.Length;
+                break;
+            case "fetch_rate" when fx.From is { } from && fx.To is { } to:
+                FetchRate(from, to);
+                break;
+            case "refresh":
+                Refresh();
+                break;
+            case "quit":
+                Hide();
+                _quit();
+                break;
+            case "command":
+                // the engine leaves out rows this build cannot run; a newer core could still send one
+                SetFooter(Strings.L("not_yet_windows"));
+                break;
         }
-        Hide();
-        if (item.Kind == ItemKind.App && item.Target is { } target)
+    }
+
+    /// <summary>Enter on a currency conversion: the one network request of the palette, off the UI thread.</summary>
+    private void FetchRate(string from, string to)
+    {
+        SetFooter(Strings.L("rate_fetching"));
+        var fetch = ++_fetches;
+        var queue = DispatcherQueue;
+        Task.Run(() =>
         {
-            try
+            var ok = CoreEngine.FetchRate(from, to);
+            queue.TryEnqueue(() =>
             {
-                AppIndex.Launch(target);
-            }
-            catch (System.ComponentModel.Win32Exception ex)
-            {
-                Log.Write("palette", $"could not open {target}: {ex.Message}");
-            }
+                // a newer request or a closed palette wins
+                if (fetch != _fetches || !AppWindow.IsVisible) return;
+                if (ok) Refresh();
+                else SetFooter(Strings.L("rate_failed"));
+            });
+        });
+    }
+
+    /// <summary>Snippets and emoji: give the focus back to the app that was in front, then Ctrl+V into it.</summary>
+    private void PasteIntoPreviousApp()
+    {
+        var target = _previousWindow;
+        if (target == 0 || !Native.IsWindow(target)) return;
+        Native.SetForegroundWindow(target);
+        var timer = DispatcherQueue.CreateTimer();
+        timer.Interval = PasteDelay;
+        timer.IsRepeating = false;
+        timer.Tick += (_, _) =>
+        {
+            if (!Native.SendPaste()) Log.Write("palette", "could not send Ctrl+V");
+        };
+        timer.Start();
+    }
+
+    private static void Open(string uri)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            Log.Write("palette", $"could not open {uri}: {ex.Message}");
         }
     }
 

@@ -36,14 +36,17 @@
                 <DataTemplate x:DataType="local:PaletteRow">
                     <Grid ColumnSpacing="12" Padding="4,6">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="28" />
                             <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <FontIcon Grid.Column="0" Glyph="{x:Bind Glyph}" FontSize="18" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="0" Text="{x:Bind IconText}" FontFamily="{x:Bind IconFont}" FontSize="18"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <TextBlock Text="{x:Bind Title}" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{x:Bind Subtitle}" Style="{StaticResource CaptionTextBlockStyle}" Opacity="0.7" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{x:Bind Subtitle}" Visibility="{x:Bind SubtitleVisibility}" Style="{StaticResource CaptionTextBlockStyle}" Opacity="0.7" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
+                        <TextBlock Grid.Column="2" Text="{x:Bind KindLabel}" Style="{StaticResource CaptionTextBlockStyle}" Opacity="0.5" VerticalAlignment="Center" />
                     </Grid>
                 </DataTemplate>
             </ListView.ItemTemplate>

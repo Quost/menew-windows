@@ -49,8 +49,4 @@ public static class Languages
 
     /// <summary>The language the UI uses now. Set once at start (or from Settings later).</summary>
     public static Language Current { get; set; } = Detect();
-
-    /// <summary>Decimal separator: comma in Portuguese, German and Spanish, like the Mac app.</summary>
-    public static char DecimalSeparator(this Language lang) =>
-        lang is Language.Pt or Language.De or Language.Es ? ',' : '.';
 }

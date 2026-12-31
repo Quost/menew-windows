@@ -1,0 +1,8 @@
+[workspace]
+members = ["crates/menew-ffi"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+# the oldest Rust that builds menew-core's locked dependencies
+rust-version = "1.92"
