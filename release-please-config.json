@@ -1,0 +1,25 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "simple",
+  "include-component-in-tag": false,
+  "include-v-in-tag": true,
+  "bump-minor-pre-major": true,
+  "skip-changelog": true,
+  "draft": true,
+  "force-tag-creation": true,
+  "always-update": true,
+  "pull-request-title-pattern": "chore(release): ${version}",
+  "pull-request-header": "Merging this PR releases Menew for Windows: the Release workflow builds, packs and publishes it, then updates winget. The release notes (the GitHub release and the update) are this version's section of CHANGELOG.md, copied from `## Unreleased` on main. To change them, edit the notes under `## Unreleased` on main, not in this PR: release-please rebuilds this branch from main on every push and would drop an edit made here. CI fails this PR if the section is missing or empty.",
+  "packages": {
+    ".": {
+      "package-name": "menew-windows",
+      "extra-files": [
+        {
+          "type": "xml",
+          "path": "Directory.Build.props",
+          "xpath": "//Project/PropertyGroup/Version"
+        }
+      ]
+    }
+  }
+}

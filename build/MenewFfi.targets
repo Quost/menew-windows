@@ -1,0 +1,34 @@
+<Project>
+  <!--
+    Builds menew_ffi (crates/menew-ffi: the Rust core shared with Menew for Linux) with cargo and copies it next to
+    the app or the tests. Imported by Menew.App (one Windows architecture per RuntimeIdentifier) and by
+    Menew.Core.Tests (the machine's own architecture, so the tests also run on Linux and macOS).
+    Needs Rust (https://rustup.rs). Set MenewSkipCargo=true to use an already built library.
+  -->
+  <PropertyGroup>
+    <MenewRepoRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)..'))</MenewRepoRoot>
+    <MenewFfiTriple Condition="'$(MenewFfiTriple)' == '' and '$(MenewFfiForRid)' == 'true' and '$(RuntimeIdentifier)' == 'win-x64'">x86_64-pc-windows-msvc</MenewFfiTriple>
+    <MenewFfiTriple Condition="'$(MenewFfiTriple)' == '' and '$(MenewFfiForRid)' == 'true' and '$(RuntimeIdentifier)' == 'win-arm64'">aarch64-pc-windows-msvc</MenewFfiTriple>
+    <MenewFfiTargetArg Condition="'$(MenewFfiTriple)' != ''">--target $(MenewFfiTriple)</MenewFfiTargetArg>
+    <MenewFfiOutDir Condition="'$(MenewFfiTriple)' != ''">$(MenewRepoRoot)target\$(MenewFfiTriple)\release\</MenewFfiOutDir>
+    <MenewFfiOutDir Condition="'$(MenewFfiTriple)' == ''">$(MenewRepoRoot)target\release\</MenewFfiOutDir>
+    <MenewFfiFile Condition="'$(MenewFfiTriple)' != '' or $([MSBuild]::IsOSPlatform('Windows'))">menew_ffi.dll</MenewFfiFile>
+    <MenewFfiFile Condition="'$(MenewFfiFile)' == '' and $([MSBuild]::IsOSPlatform('OSX'))">libmenew_ffi.dylib</MenewFfiFile>
+    <MenewFfiFile Condition="'$(MenewFfiFile)' == ''">libmenew_ffi.so</MenewFfiFile>
+  </PropertyGroup>
+
+  <Target Name="BuildMenewFfi" BeforeTargets="BeforeBuild" Condition="'$(MenewSkipCargo)' != 'true'">
+    <Message Importance="high" Text="menew_ffi: cargo build --release $(MenewFfiTargetArg)" />
+    <Exec Condition="'$(MenewFfiTriple)' != ''" Command="rustup target add $(MenewFfiTriple)" WorkingDirectory="$(MenewRepoRoot)" />
+    <Exec Command="cargo build --release --locked -p menew-ffi $(MenewFfiTargetArg)" WorkingDirectory="$(MenewRepoRoot)" />
+  </Target>
+
+  <Target Name="CopyMenewFfi" AfterTargets="Build">
+    <Error Condition="!Exists('$(MenewFfiOutDir)$(MenewFfiFile)')" Text="$(MenewFfiOutDir)$(MenewFfiFile) is missing: build it with cargo (see build/MenewFfi.targets)." />
+    <Copy SourceFiles="$(MenewFfiOutDir)$(MenewFfiFile)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="PublishMenewFfi" AfterTargets="Publish">
+    <Copy SourceFiles="$(MenewFfiOutDir)$(MenewFfiFile)" DestinationFolder="$(PublishDir)" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

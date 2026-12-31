@@ -1,0 +1,7 @@
+# menew_ffi.dll links the C runtime statically, so Menew does not need the Visual C++ Redistributable.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]
+
+# fetch the menew-core git dependency with the git command line (honours the user's git setup and proxies)
+[net]
+git-fetch-with-cli = true
