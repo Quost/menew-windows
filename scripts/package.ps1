@@ -82,3 +82,6 @@ foreach ($expected in @("Menew-$Rid-Setup.exe", "Menew-$Rid-Portable.zip", "rele
   }
 }
 Get-ChildItem $OutputDir | Format-Table Name, Length
+
+# 5. the Microsoft Store package of the same build
+& "$PSScriptRoot/package-msix.ps1" -Rid $Rid -OutputDir $OutputDir

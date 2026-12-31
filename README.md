@@ -31,6 +31,8 @@ winget install Pururucos.Menew
 
 Menew **updates itself**, like the Mac app with Sparkle: it checks the GitHub releases 5 minutes after it starts and then once a day, downloads a new version in the background (usually a small delta) and installs it the next time it starts, or right away with **Install Menew X and Relaunch** in the tray menu. **Check for Updates…** and **Check for updates automatically** are in the tray menu too. A beta (pre-release) version also gets the next betas; a stable one only stable versions.
 
+A Microsoft Store version (no SmartScreen warning, updated by the Store) is being prepared: see [packaging/msix](packaging/msix/README.md). Every release has a `SHA256SUMS` file to check a download.
+
 ## Keyboard shortcuts
 
 | Shortcut | Action |
