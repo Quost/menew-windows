@@ -2,7 +2,7 @@
 
 The Windows port of [Menew](https://github.com/Quost/menew), the menu bar app for macOS: a command palette, clipboard history, notes and the small tools you reach for all day, in the notification area. Native: C# and WinUI 3, with Windows 11's own controls and materials. There is also [Menew for Linux](https://github.com/Quost/menew-linux).
 
-> **Work in progress.** Nothing is released yet and nothing here has run on a real Windows machine so far. See [docs/parity.md](docs/parity.md) for what is done and [docs/plan.md](docs/plan.md) for what comes next.
+> **Preview.** 0.1.0-beta.1 is the first version for testers: the command palette and the tray icon, built and smoke-tested on Windows in CI but not yet tried on many PCs. See [docs/parity.md](docs/parity.md) for what is done and [docs/plan.md](docs/plan.md) for what comes next.
 
 ## What works so far
 
@@ -19,7 +19,7 @@ The Windows port of [Menew](https://github.com/Quost/menew), the menu bar app fo
 
 ## Install
 
-Once the first release is out (none yet), download the installer from the [latest release](https://github.com/Quost/menew-windows/releases/latest): [Menew-win-x64-Setup.exe](https://github.com/Quost/menew-windows/releases/latest/download/Menew-win-x64-Setup.exe) for most PCs, [Menew-win-arm64-Setup.exe](https://github.com/Quost/menew-windows/releases/latest/download/Menew-win-arm64-Setup.exe) for ARM ones (Snapdragon). It installs for your user only, in `%LocalAppData%\Menew`, without admin rights, and puts Menew in the Start menu. Uninstall from Settings > Apps.
+The first preview is out: get the installer from the [releases page](https://github.com/Quost/menew-windows/releases) (0.1.0-beta.1, a pre-release, so it is not under "latest" yet). Once there is a stable version, the [latest release](https://github.com/Quost/menew-windows/releases/latest) has [Menew-win-x64-Setup.exe](https://github.com/Quost/menew-windows/releases/latest/download/Menew-win-x64-Setup.exe) for most PCs, [Menew-win-arm64-Setup.exe](https://github.com/Quost/menew-windows/releases/latest/download/Menew-win-arm64-Setup.exe) for ARM ones (Snapdragon). It installs for your user only, in `%LocalAppData%\Menew`, without admin rights, and puts Menew in the Start menu. Uninstall from Settings > Apps.
 
 Or, once it is accepted on winget (a moderator reviews a new package by hand, so this comes a little after the first release):
 
