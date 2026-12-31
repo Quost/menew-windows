@@ -19,7 +19,7 @@ Scope of the first release (what the site promises): command palette, clipboard 
 4. ✅ C# side: `CoreEngine.cs` (`LibraryImport` + JSON), the palette window driven by the engine, the effects (clipboard, paste into the previous app with `SendInput`, `ShellExecute`, tray notifications, the currency request off the UI thread), the Start menu scan passed with `SetApps`, timers in the tray tooltip. Needs a run on a real Windows desktop.
 5. ⬜ Clipboard history: a Windows listener (`AddClipboardFormatListener`) feeding `clipboard_db` through new FFI calls; skip `ExcludeClipboardContentFromMonitorProcessing` and `CanIncludeInClipboardHistory=0` formats (the Windows way of marking passwords).
 6. ⬜ Notes: `notes.rs` through the FFI; protected notes in the Windows Credential Manager with Windows Hello.
-7. 🟡 Releases: Velopack installer and updates are in place (`release.yml`); first preview `0.1.0-beta.1`. Still to do: code signing (Azure Trusted Signing) and winget for a stable version.
+7. 🟡 Releases: Velopack installer and updates are in place (`release.yml`); first preview `0.1.0-beta.1`. Microsoft Store package built and install-tested in CI (`packaging/msix`); waiting for the name reservation. Still to do: signing of the direct download (SignPath Foundation; Azure Artifact Signing is not offered to individuals in Brazil) and winget for a stable version.
 
 ## Product notes
 
