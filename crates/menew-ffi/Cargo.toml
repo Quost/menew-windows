@@ -15,6 +15,6 @@ crate-type = ["cdylib", "rlib"]
 # The core shared with Menew for Linux, pinned to a commit (bump it to pick up core changes). To build against a
 # local checkout instead:
 #   --config 'patch."https://github.com/Quost/menew-linux".menew-core.path="../menew-linux/crates/menew-core"'
-menew-core = { git = "https://github.com/Quost/menew-linux", rev = "c39f5866857c6c49e0ccd4021bbc2ccf5f6ceab0" }
+menew-core = { git = "https://github.com/Quost/menew-linux", rev = "7e3c81886f6cbb692bdb22e232bb8e9bf1e796f6" }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"

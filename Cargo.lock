@@ -289,7 +289,7 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 [[package]]
 name = "menew-core"
 version = "0.1.0-alpha.4"
-source = "git+https://github.com/Quost/menew-linux?rev=c39f5866857c6c49e0ccd4021bbc2ccf5f6ceab0#c39f5866857c6c49e0ccd4021bbc2ccf5f6ceab0"
+source = "git+https://github.com/Quost/menew-linux?rev=7e3c81886f6cbb692bdb22e232bb8e9bf1e796f6#7e3c81886f6cbb692bdb22e232bb8e9bf1e796f6"
 dependencies = [
  "chrono",
  "chrono-tz",
