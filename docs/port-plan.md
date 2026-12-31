@@ -13,13 +13,13 @@ Scope of the first release (what the site promises): command palette, clipboard 
 
 ## Steps
 
-1. ✅ `menew-core` builds and tests on Windows (menew-linux: `private_fs`, time zones through chrono-tz, the script launcher, the update feed without the Linux install steps; `scripts/check-core-windows.sh`, CI job `core-windows`).
-2. ✅ `menew-ffi`: engine, palette results, activation with effects, timers, tray countdown, currency fetch; tests on Linux, type-checked for Windows; CI job `Core` builds the DLL on Windows and checks every function of `menew.h` is exported.
-3. ⬜ Lock file: once step 1 is merged in menew-linux, run `cargo generate-lockfile` here and commit `Cargo.lock` (until then build with the `--config 'patch...'` line in `crates/menew-ffi/Cargo.toml`).
-4. ⬜ C# side on top of PR #1: `NativeCore.cs` (`LibraryImport` + the JSON records), the palette window driven by `menew_engine_results` / `menew_engine_activate`, the effects (clipboard, `SendInput` paste, `ShellExecute`, toasts), the Start menu scan passed with `menew_engine_set_apps`, the DLL copied next to the app in `package.ps1`. Needs a Windows machine with the .NET SDK and Visual Studio's WinUI workload.
+1. ✅ `menew-core` builds and tests on Windows (Quost/menew-linux#41: `private_fs`, time zones through chrono-tz, the script launcher, the update feed without the Linux install steps, no console window for helper programs, a depth limit in the calculator; `scripts/check-core-windows.sh`).
+2. ✅ `crates/menew-ffi`: engine, palette results, activation with effects, timers, tray countdown, currency fetch; rows whose action Windows cannot run yet are left out. menew-core is pinned by commit, `Cargo.lock` committed.
+3. ✅ Build: `build/MenewFfi.targets` runs cargo from the .NET build (the app's RuntimeIdentifier, x64 and ARM64; the tests' own machine), the CRT linked statically, the DLL next to `Menew.exe` and in the Velopack package. The existing CI builds and tests it on Windows with no workflow change: `dotnet test` runs the engine tests through the real DLL.
+4. ✅ C# side: `CoreEngine.cs` (`LibraryImport` + JSON), the palette window driven by the engine, the effects (clipboard, paste into the previous app with `SendInput`, `ShellExecute`, tray notifications, the currency request off the UI thread), the Start menu scan passed with `SetApps`, timers in the tray tooltip. Needs a run on a real Windows desktop.
 5. ⬜ Clipboard history: a Windows listener (`AddClipboardFormatListener`) feeding `clipboard_db` through new FFI calls; skip `ExcludeClipboardContentFromMonitorProcessing` and `CanIncludeInClipboardHistory=0` formats (the Windows way of marking passwords).
 6. ⬜ Notes: `notes.rs` through the FFI; protected notes in the Windows Credential Manager with Windows Hello.
-7. ⬜ Alpha: signed installer (Azure Trusted Signing), winget, the same signed `update.json` feed as Linux (the feed code in `updates.rs` already builds on Windows).
+7. 🟡 Releases: Velopack installer and updates are in place (`release.yml`); first preview `0.1.0-beta.1`. Still to do: code signing (Azure Trusted Signing) and winget for a stable version.
 
 ## Product notes
 

@@ -4,6 +4,8 @@ The Mac app ([Quost/menew](https://github.com/Quost/menew)) is the specification
 
 Status: ✅ done · 🟡 partial · ⬜ to port · 🔁 port with a different technology · ❌ no Windows equivalent (explained)
 
+Since the palette runs on menew-core, the Rust core of Menew for Linux (`crates/menew-ffi`), a feature of that core comes to Windows with the Windows side of it only.
+
 **Release 1 ("core")**: the same rows as Linux release 1 (marked **R1**). Everything is checked on a real Windows 11 machine before the first public release carries the name Menew.
 
 ## Command palette (`Palette.swift`, `Calculator.swift`, `TextTransforms.swift`, `QuickLinks.swift`, `Emoji.swift`, `Timers.swift`, `ScriptCommands.swift`)
@@ -11,18 +13,18 @@ Status: ✅ done · 🟡 partial · ⬜ to port · 🔁 port with a different te
 | Feature | Mac | Windows | R1 | Notes |
 |---|---|---|---|---|
 | Open with a global shortcut (⌃⌥Space) | ✅ | 🟡 | R1 | `RegisterHotKey` Ctrl+Alt+Space (`TrayHost.cs`); a balloon says so when another app holds it. Not run on a real machine yet. |
-| Find and launch apps | ✅ | 🟡 | R1 | Start menu shortcuts (all users + current user) and packaged apps through `PackageManager` + `GetAppListEntries` (`AppIndex.cs`); same scores as the Mac (`Search.cs`). No app icons yet. |
-| Recent picks first | ✅ | ⬜ | R1 | |
-| Menew actions in the palette | ✅ | ⬜ | R1 | |
-| Math (`12*7.5`, `20% of 340`) | ✅ | ✅ | R1 | `Calculator.cs`, port of `Calculator.swift` with the Linux vectors; Enter copies the result and the footer says "Copied: 42" for a moment (`copied_value`, read by screen readers) before the palette hides. |
-| Unit conversions (`5 km to mi`, `72 f to c`) | ✅ | ⬜ | R1 | Port `conversions.rs`. |
-| Currency conversion (`100 usd to brl`, fetched on ↩) | ✅ | ⬜ | R1 | frankfurter.app, only on Enter. |
-| Time zones (`3pm ny to lisbon`) and world clocks | ✅ | ⬜ | R1 | `TimeZoneInfo` (IANA ids work on Windows 10 1903+ with ICU). |
-| Text transforms with live preview | ✅ | ⬜ | R1 | |
-| Developer tools (JWT decode, UUID, Unix timestamp) | ✅ | ⬜ | R1 | |
-| Quick links, typed addresses, web search | ✅ | ⬜ | R1 | |
-| Emoji and symbols | ✅ | ⬜ | R1 | |
-| Timers and alarms, countdown in the tray | ✅ | ⬜ | R1 | Countdown in the tray tooltip; toast and sound at the end. |
+| Find and launch apps | ✅ | 🟡 | R1 | Start menu shortcuts (all users + current user) and packaged apps through `PackageManager` + `GetAppListEntries` (`AppIndex.cs`), ranked by menew-core (`search.rs`, the Mac's scores). No app icons yet (a generic glyph). |
+| Recent picks first | ✅ | ✅ | R1 | menew-core `recents.rs`, saved in `%AppData%\Menew\recents.json`. |
+| Menew actions in the palette | ✅ | 🟡 | R1 | The ones Windows can run today (UUID, Unix timestamp, Quit...); the engine leaves out the rows of features not built yet (`runs_here` in `crates/menew-ffi`). |
+| Math (`12*7.5`, `20% of 340`) | ✅ | ✅ | R1 | menew-core `calculator.rs` (the Linux vectors run in `EngineTests`); Enter copies the result and the footer says "Copied: 42" for a moment (read by screen readers) before the palette hides. |
+| Unit conversions (`5 km to mi`, `72 f to c`) | ✅ | ✅ | R1 | menew-core `conversions.rs`. |
+| Currency conversion (`100 usd to brl`, fetched on ↩) | ✅ | ✅ | R1 | menew-core `currency.rs`: frankfurter.app with `curl.exe` (in Windows since 1803), only on Enter, off the UI thread. |
+| Time zones (`3pm ny to lisbon`) and world clocks | ✅ | 🟡 | R1 | menew-core `time_zones.rs` with chrono-tz on Windows (the zone of the PC from `iana-time-zone`). World clocks use the defaults: no settings window yet. |
+| Text transforms with live preview | ✅ | ✅ | R1 | menew-core `text_transforms.rs` on the text of the clipboard, read when the palette opens. |
+| Developer tools (JWT decode, UUID, Unix timestamp) | ✅ | ✅ | R1 | menew-core `dev_tools.rs`. |
+| Quick links, typed addresses, web search | ✅ | 🟡 | R1 | menew-core `quick_links.rs` with the default links; editing them needs the settings window. |
+| Emoji and symbols | ✅ | 🟡 | R1 | menew-core `emoji.rs`; Enter pastes into the app you came from (`SendInput` Ctrl+V). Not run on a real machine yet. |
+| Timers and alarms, countdown in the tray | ✅ | 🟡 | R1 | menew-core `timers.rs`; the end is a tray notification and the countdown is in the tray tooltip. Timers are kept in memory (lost when Menew quits). |
 | Focus timer (`focus 50`) | ✅ | ⬜ | R1 | Can also turn on Windows "Do not disturb" later. |
 | Script commands (Raycast headers) | ✅ | ⬜ | R1 | PowerShell, Python, Node, `.cmd`/`.bat`. |
 | Snippets in the palette | ✅ | ⬜ | R1 | |

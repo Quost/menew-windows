@@ -15,7 +15,8 @@
  *   {"id": "calc", "kind": "calc|action|app|snippet|note|clip|tip|window|profile", "kind_label": "Calculator",
  *    "title": "90", "subtitle": "12*7.5" | null, "icon": {"symbol": "accessories-calculator"} | {"glyph": "🚀"}
  *    | {"app": "<item id>"}, "shortcut": "Ctrl+Alt+V" | null, "keep_open": false}
- *   "symbol" is a freedesktop icon name: map it to a Segoe Fluent Icons glyph.
+ *   "symbol" is a freedesktop icon name: map it to a Segoe Fluent Icons glyph. Rows whose action this build
+ *   cannot run (clipboard history, notes, capture...) are not returned.
  *
  * Effect (menew_engine_activate returns one; the engine already did Menew's own part):
  *   {"type": "none"}

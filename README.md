@@ -9,8 +9,11 @@ The Windows port of [Menew](https://github.com/Quost/menew), the menu bar app fo
 | | |
 |---|---|
 | ⌨️ **Command palette** | <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Space</kbd> or a click on the tray icon. A floating acrylic window, centered on the display with the mouse. |
-| 🚀 **Apps** | Start menu shortcuts and Store apps, ranked like the Mac (exact, prefix, word, initials like `mt` for Microsoft Teams). <kbd>Enter</kbd> opens. |
-| 🧮 **Math** | `12*7.5`, `20% of 340`, `200 + 10%`, `2(3+4)`, `sqrt 16`, `5!`, with a decimal comma in Portuguese, German and Spanish. <kbd>Enter</kbd> copies the result and the palette says "Copied". |
+| 🚀 **Apps** | Start menu shortcuts and Store apps, ranked like the Mac (exact, prefix, word, initials like `mt` for Microsoft Teams). <kbd>Enter</kbd> opens; what you pick comes first next time. |
+| 🧮 **Math and conversions** | `12*7.5`, `20% of 340`, `200 + 10%`, `sqrt 16`, `5 km to mi`, `72 f to c`, `100 usd to brl` (the rate is fetched when you press <kbd>Enter</kbd>), with a decimal comma in Portuguese, German and Spanish. <kbd>Enter</kbd> copies the result. |
+| 🌐 **Time zones** | `tokyo`, `3pm in lisbon`: the time there and the difference to yours. |
+| ⏱️ **Timers and alarms** | `timer 10m tea`, `alarm 7:30`: a notification at the end, the countdown in the tray icon's tooltip. |
+| 🔤 **Text tools** | On the text you copied: `uppercase`, `title case`, `base64`, `url encode`, JSON and more, with a preview. Also `uuid`, the Unix timestamp, emoji (`emoji rocket` pastes 🚀 into the app you were in) and web search (`g cats`). |
 | 🔔 **Tray icon** | Left click opens the palette; right click has Open palette, the update items (Install Menew X and Relaunch, Check for Updates…, Check for updates automatically) and Quit. Works from the keyboard too. Menew runs once: starting it again opens the palette. |
 | 🌍 **5 languages** | English, Português, Deutsch, Español and 中文 (Simplified), following the Windows display language. Traditional Chinese (Taiwan, Hong Kong) gets English for now. |
 
@@ -40,7 +43,7 @@ Menew **updates itself**, like the Mac app with Sparkle: it checks the GitHub re
 
 No telemetry, no analytics, no account. The app list is read from your Start menu folders and installed packages, on your computer.
 
-The only network request is the **update check**: the list of releases of this repository from the GitHub API (`api.github.com/repos/Quost/menew-windows/releases`), and the update itself from GitHub when there is one. Nothing about you or your computer is sent. Turn it off with **Check for updates automatically** in the tray menu; development (Debug) builds and copies run from a build folder never check.
+There are two network requests. **Currency conversions** (`100 usd to brl`) fetch the day's rate from [frankfurter.app](https://frankfurter.app) (European Central Bank data), only when you press <kbd>Enter</kbd> on one: the request carries the two currency codes and nothing else (not the amount), made with Windows' own `curl.exe`. The other is the **update check**: the list of releases of this repository from the GitHub API (`api.github.com/repos/Quost/menew-windows/releases`), and the update itself from GitHub when there is one. Nothing about you or your computer is sent. Turn it off with **Check for updates automatically** in the tray menu; development (Debug) builds and copies run from a build folder never check.
 
 Menew keeps a small diagnostic log on your computer, `%LocalAppData%\Menew\logs\menew.log` (crashes and errors it recovered from, at most about 2 MB with the previous `menew.old.log`). It is never sent anywhere; attach it to an issue yourself if you want to.
 
@@ -54,7 +57,7 @@ dotnet test tests/Menew.Core.Tests
 dotnet publish src/Menew.App -c Release -r win-x64
 ```
 
-The core (`src/Menew.Core`) has no Windows APIs, so its tests also run on macOS and Linux.
+The palette logic is [menew-core](https://github.com/Quost/menew-linux/tree/main/crates/menew-core), the Rust core of Menew for Linux, built into `menew_ffi.dll` from `crates/menew-ffi`. The build runs `cargo` by itself, so it also needs [Rust](https://rustup.rs) (the MSVC toolchain; `rustup target add aarch64-pc-windows-msvc` for ARM64 builds happens automatically). `src/Menew.Core` and its tests have no Windows APIs, so they also run on macOS and Linux.
 
 `./scripts/package.ps1 -Rid win-x64` builds the release version and packs it with [Velopack](https://velopack.io) into `artifacts/releases`, exactly as CI and the Release workflow do.
 
